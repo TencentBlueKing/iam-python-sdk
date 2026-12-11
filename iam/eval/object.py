@@ -65,6 +65,6 @@ class ObjectSet(object):
 
         obj = self.get_object(_type)
         if isinstance(obj, dict):
-            return obj[attribute_name]
+            return obj.get(attribute_name)
 
-        return getattr(obj, attribute_name)
+        return getattr(obj, attribute_name, None)
