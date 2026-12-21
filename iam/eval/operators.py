@@ -130,7 +130,7 @@ class BinaryOperator(Operator):
         # It's single value (except: the NotIn op policyValue is an array)
         if is_object_attr_array:
             for a in object_attr:
-                if self.calculate(a, policy_value):
+                if a is not None and self.calculate(a, policy_value):
                     return True
             return False
 
@@ -153,7 +153,7 @@ class BinaryOperator(Operator):
         # It's single value (except: the NotIn op policyValue is an array)
         if is_object_attr_array:
             for a in object_attr:
-                if not self.calculate(a, policy_value):
+                if a is None or not self.calculate(a, policy_value):
                     return False
             return True
 
@@ -168,15 +168,19 @@ class BinaryOperator(Operator):
         if one of them is array, or both array
         calculate each item in array
         """
-        object_attr = obj_set.get(self.field)
-        policy_value = self.value
-
-        is_object_attr_array = isinstance(object_attr, (list, tuple))
-        is_policy_value_array = isinstance(policy_value, (list, tuple))
-
-        # any
+        # Unconditional policies do not require any resource attribute.
         if self.op == OP.ANY:
             return True
+
+        object_attr = obj_set.get(self.field)
+        # Match the backend's non-matching behavior for unavailable attributes.
+        # In particular, a missing value must not grant access via a negative op.
+        if object_attr is None:
+            return False
+
+        policy_value = self.value
+        is_object_attr_array = isinstance(object_attr, (list, tuple))
+        is_policy_value_array = isinstance(policy_value, (list, tuple))
 
         # if you add new operator, please read this first: https://github.com/TencentBlueKing/bk-iam-saas/issues/1293
         # valid the attr and value first
